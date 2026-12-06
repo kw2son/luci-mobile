@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// Which add-on a screen is for. Also the key the capability gate and the
 /// hub tile are looked up by.
-enum Addon { sqm, adblock, upnp, ddns, nlbwmon }
+enum Addon { sqm, adblock, upnp, ddns, nlbwmon, athenaLed }
 
 /// How one UCI option is presented.
 ///
@@ -70,6 +70,23 @@ final class AddonChoice extends AddonField {
 /// A multi-value option (`list foo 'a'`), rendered as a checklist.
 final class AddonMultiChoice extends AddonField {
   const AddonMultiChoice(
+    super.option, {
+    required super.labelKey,
+    super.helpKey,
+    required this.values,
+  });
+
+  final List<String> values;
+}
+
+/// A space-separated single-string option (`option foo 'a b'`), rendered as
+/// a checklist.
+///
+/// athena-led stores its multi-value settings this way — `option status`
+/// holds `time medal` rather than a UCI list — so `AddonMultiChoice`'s
+/// list write would produce a config the daemon cannot parse.
+final class AddonMultiValue extends AddonField {
+  const AddonMultiValue(
     super.option, {
     required super.labelKey,
     super.helpKey,

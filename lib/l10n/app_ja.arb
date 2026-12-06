@@ -540,5 +540,15 @@
   "targetPlatform": "ターゲットプラットフォーム",
   "kernelVersion": "カーネルバージョン",
   "systemDetails": "システムの詳細",
-  "allowedIps": "許可された IP"
+  "allowedIps": "許可された IP",
+  "addonAthenaLed": "Athena LED (JDCloud AX6600)",
+  "addonAthenaLedSubtitle": "前面LEDマトリックスと側面イルミネーションLED",
+  "addonAthenaLedScreen": "LEDスクリーンを点灯",
+  "addonAthenaLedBrightness": "明るさ",
+  "addonAthenaLedSideLeds": "側面イルミネーションLED",
+  "addonAthenaLedSideLedsHelp": "側面LEDの表示内容。すべて未選択で消灯します",
+  "addonAthenaLedDisplay": "表示内容",
+  "addonAthenaLedDisplayHelp": "マトリックスの表示内容。複数選択で輪番表示します",
+  "addonAthenaLedCarousel": "切替間隔",
+  "addonAthenaLedCarouselHelp": "各表示モードが表示される秒数"
 }

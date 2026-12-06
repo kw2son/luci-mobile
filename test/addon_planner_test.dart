@@ -32,6 +32,21 @@ const _adblock = {
   },
 };
 
+// athena-led stores its multi-value settings as space-joined single
+// strings, not UCI lists — measured on the dochcch/luci-app-athena-led
+// default config.
+const _athena = {
+  'config': {
+    '.type': 'athena_led',
+    '.name': 'config',
+    'enable': '1',
+    'lightLevel': '5',
+    'status': 'time medal',
+    'option': 'date timeBlink',
+    'seconds': '5',
+  },
+};
+
 void main() {
   // The add-on form reads UCI through the same helpers as every other
   // screen. Its own copies disagreed: a flag rpcd returned as a one-element
@@ -100,6 +115,66 @@ void main() {
   group('planning add-on changes', () {
     AddonSection sqmSection() =>
         AddonPlanner.sections(AddonCatalog.sqm, _sqm).single;
+
+    AddonSection athenaSection() =>
+        AddonPlanner.sections(AddonCatalog.athenaLed, _athena).single;
+
+    test('a space-joined multi-value reads as its entries', () {
+      expect(athenaSection().list('status'), ['time', 'medal']);
+      expect(athenaSection().text('status'), 'time medal');
+    });
+
+    test('a multi-value edit writes one space-joined string', () {
+      final ops = AddonPlanner.plan(
+        spec: AddonCatalog.athenaLed,
+        current: athenaSection(),
+        edited: const {
+          'status': ['time', 'upload'],
+        },
+      );
+      final op = ops.single as UciSet;
+      expect(op.config, 'athena_led');
+      expect(op.section, 'config');
+      expect(op.values['status'], 'time upload');
+    });
+
+    test('a multi-value edit back to the current value plans nothing', () {
+      expect(
+        AddonPlanner.plan(
+          spec: AddonCatalog.athenaLed,
+          current: athenaSection(),
+          // Order as the checklist writes it: sorted, so 'medal time' here
+          // matches the router's 'time medal' as a set.
+          edited: const {
+            'status': ['medal', 'time'],
+          },
+        ),
+        isEmpty,
+      );
+    });
+
+    test('an emptied multi-value removes the option', () {
+      final ops = AddonPlanner.plan(
+        spec: AddonCatalog.athenaLed,
+        current: athenaSection(),
+        edited: const {
+          'status': <String>[],
+        },
+      );
+      final op = ops.single as UciRemove;
+      expect(op.config, 'athena_led');
+      expect(op.section, 'config');
+      expect(op.option, 'status');
+    });
+
+    test('the athena-led screen switch writes UCI 1/0', () {
+      final ops = AddonPlanner.plan(
+        spec: AddonCatalog.athenaLed,
+        current: athenaSection(),
+        edited: const {'enable': false},
+      );
+      expect((ops.single as UciSet).values['enable'], '0');
+    });
 
     test('an untouched form plans nothing', () {
       expect(

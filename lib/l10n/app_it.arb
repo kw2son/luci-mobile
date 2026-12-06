@@ -540,5 +540,15 @@
   "targetPlatform": "Piattaforma di destinazione",
   "kernelVersion": "Versione del kernel",
   "systemDetails": "Dettagli di sistema",
-  "allowedIps": "IP consentiti"
+  "allowedIps": "IP consentiti",
+  "addonAthenaLed": "LED Athena (JDCloud AX6600)",
+  "addonAthenaLedSubtitle": "Matrice LED frontale e LED ambientali laterali",
+  "addonAthenaLedScreen": "Schermo LED acceso",
+  "addonAthenaLedBrightness": "Luminosita",
+  "addonAthenaLedSideLeds": "LED ambientali laterali",
+  "addonAthenaLedSideLedsHelp": "Contenuto dei LED laterali; deselezionare tutto per spegnerli",
+  "addonAthenaLedDisplay": "Contenuto visualizzato",
+  "addonAthenaLedDisplayHelp": "Cosa mostra la matrice; selezionarne piu di uno per ruotarli",
+  "addonAthenaLedCarousel": "Intervallo di rotazione",
+  "addonAthenaLedCarouselHelp": "Secondi per cui ogni modalita resta attiva"
 }

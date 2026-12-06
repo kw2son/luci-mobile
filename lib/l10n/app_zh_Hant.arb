@@ -540,5 +540,15 @@
   "targetPlatform": "目標平台",
   "kernelVersion": "核心版本",
   "systemDetails": "系統詳情",
-  "allowedIps": "允許的 IP"
+  "allowedIps": "允許的 IP",
+  "addonAthenaLed": "雅典娜 LED (京東雲 AX6600)",
+  "addonAthenaLedSubtitle": "前面板點陣屏與側邊氛圍燈",
+  "addonAthenaLedScreen": "點亮螢幕",
+  "addonAthenaLedBrightness": "螢幕亮度",
+  "addonAthenaLedSideLeds": "側邊氛圍燈",
+  "addonAthenaLedSideLedsHelp": "氛圍燈顯示內容；全部不勾選即關閉氛圍燈",
+  "addonAthenaLedDisplay": "螢幕顯示內容",
+  "addonAthenaLedDisplayHelp": "點陣屏顯示的內容；勾選多項可輪播",
+  "addonAthenaLedCarousel": "輪播間隔",
+  "addonAthenaLedCarouselHelp": "每個顯示模式停留的秒數"
 }

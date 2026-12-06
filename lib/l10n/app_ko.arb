@@ -540,5 +540,15 @@
   "targetPlatform": "대상 플랫폼",
   "kernelVersion": "커널 버전",
   "systemDetails": "시스템 세부 정보",
-  "allowedIps": "허용된 IP"
+  "allowedIps": "허용된 IP",
+  "addonAthenaLed": "Athena LED (JDCloud AX6600)",
+  "addonAthenaLedSubtitle": "전면 LED 매트릭스와 측면 무드 LED",
+  "addonAthenaLedScreen": "LED 스크린 켜기",
+  "addonAthenaLedBrightness": "밝기",
+  "addonAthenaLedSideLeds": "측면 무드 LED",
+  "addonAthenaLedSideLedsHelp": "측면 LED 표시 내용; 모두 선택 해제하면 꺼집니다",
+  "addonAthenaLedDisplay": "표시 내용",
+  "addonAthenaLedDisplayHelp": "매트릭스 표시 내용; 여러 개를 선택하면 순환 표시합니다",
+  "addonAthenaLedCarousel": "순환 간격",
+  "addonAthenaLedCarouselHelp": "각 표시 모드가 유지되는 시간(초)"
 }

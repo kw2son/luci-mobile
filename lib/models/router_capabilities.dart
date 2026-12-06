@@ -44,6 +44,9 @@ enum RouterFeature {
   upnp,
   wireguardServer,
   openvpnServer,
+
+  /// JDCloud AX6600 LED matrix control (`athena-led` package).
+  athenaLed,
 }
 
 /// Why a feature is not offered. The distinction matters: a missing package is
@@ -295,6 +298,8 @@ class RouterCapabilities {
         return _requireConfig('network', 'wireguard-tools', write: true);
       case RouterFeature.openvpnServer:
         return _requireConfig('openvpn', 'openvpn-openssl', write: true);
+      case RouterFeature.athenaLed:
+        return _requireConfig('athena_led', 'athena-led', write: true);
     }
   }
 

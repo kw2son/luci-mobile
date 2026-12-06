@@ -126,7 +126,48 @@ class AddonCatalog {
     ],
   );
 
-  static const all = [sqm, adblock, upnp, ddns];
+  /// JDCloud AX6600 (Athena / RE-CS-02) front LED matrix and side ambient
+  /// LEDs, controlled by the `athena-led` daemon. Every field lives on the
+  /// single `config` section; the init script registers a procd reload
+  /// trigger on `athena_led`, so a committed change restarts the daemon by
+  /// itself — the app never has to poke the service.
+  static const athenaLed = AddonSpec(
+    addon: Addon.athenaLed,
+    config: 'athena_led',
+    sectionType: 'athena_led',
+    titleKey: 'addonAthenaLed',
+    subtitleKey: 'addonAthenaLedSubtitle',
+    fields: [
+      AddonSwitch('enable', labelKey: 'addonAthenaLedScreen'),
+      AddonChoice(
+        'lightLevel',
+        labelKey: 'addonAthenaLedBrightness',
+        values: ['0', '1', '2', '3', '4', '5', '6', '7'],
+      ),
+      AddonMultiValue(
+        'status',
+        labelKey: 'addonAthenaLedSideLeds',
+        helpKey: 'addonAthenaLedSideLedsHelp',
+        values: ['time', 'medal', 'upload', 'download'],
+      ),
+      AddonMultiValue(
+        'option',
+        labelKey: 'addonAthenaLedDisplay',
+        helpKey: 'addonAthenaLedDisplayHelp',
+        values: ['date', 'time', 'timeBlink', 'temp', 'string', 'getByUrl'],
+      ),
+      AddonNumber(
+        'seconds',
+        labelKey: 'addonAthenaLedCarousel',
+        helpKey: 'addonAthenaLedCarouselHelp',
+        min: 1,
+        max: 3600,
+        suffix: 's',
+      ),
+    ],
+  );
+
+  static const all = [sqm, adblock, upnp, ddns, athenaLed];
 
   static AddonSpec? of(Addon addon) {
     for (final spec in all) {
@@ -141,6 +182,7 @@ class AddonCatalog {
     Addon.adblock => RouterFeature.adblock,
     Addon.upnp => RouterFeature.upnp,
     Addon.ddns => RouterFeature.ddns,
+    Addon.athenaLed => RouterFeature.athenaLed,
     Addon.nlbwmon => RouterFeature.trafficAccounting,
   };
 }

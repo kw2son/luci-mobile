@@ -357,50 +357,69 @@ class _FieldTile extends StatelessWidget {
         final current = Set<String>.from(
           (edits[field.option] as List<String>?) ?? section.list(field.option),
         );
-        return LuciCardStyles.standardCardWrapper(
-          context: context,
-          padding: const EdgeInsets.symmetric(vertical: LuciSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  LuciSpacing.md,
-                  LuciSpacing.sm,
-                  LuciSpacing.md,
-                  0,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: LuciTextStyles.cardTitle(context)),
-                    if (help != null)
-                      Text(help, style: LuciTextStyles.cardSubtitle(context)),
-                  ],
-                ),
-              ),
-              for (final v in field.values)
-                AdaptiveCheckboxListTile(
-                  dense: true,
-                  title: Text(v),
-                  value: current.contains(v),
-                  onChanged: editable
-                      ? (on) {
-                          final next = Set<String>.from(current);
-                          if (on) {
-                            next.add(v);
-                          } else {
-                            next.remove(v);
-                          }
-                          edits[field.option] = next.toList()..sort();
-                          onChanged();
-                        }
-                      : null,
-                ),
-            ],
-          ),
+        return _multiChoiceCard(context, field, field.values, current);
+
+      case final AddonMultiValue field:
+        final current = Set<String>.from(
+          (edits[field.option] as List<String>?) ?? section.list(field.option),
         );
+        return _multiChoiceCard(context, field, field.values, current);
     }
+  }
+
+  /// The checklist card shared by [AddonMultiChoice] and [AddonMultiValue].
+  Widget _multiChoiceCard(
+    BuildContext context,
+    AddonField field,
+    List<String> values,
+    Set<String> current,
+  ) {
+    final l10n = context.l10n;
+    final label = l10n.string(field.labelKey);
+    final help = field.helpKey == null ? null : l10n.string(field.helpKey!);
+    return LuciCardStyles.standardCardWrapper(
+      context: context,
+      padding: const EdgeInsets.symmetric(vertical: LuciSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              LuciSpacing.md,
+              LuciSpacing.sm,
+              LuciSpacing.md,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: LuciTextStyles.cardTitle(context)),
+                if (help != null)
+                  Text(help, style: LuciTextStyles.cardSubtitle(context)),
+              ],
+            ),
+          ),
+          for (final v in values)
+            AdaptiveCheckboxListTile(
+              dense: true,
+              title: Text(v),
+              value: current.contains(v),
+              onChanged: editable
+                  ? (on) {
+                      final next = Set<String>.from(current);
+                      if (on) {
+                        next.add(v);
+                      } else {
+                        next.remove(v);
+                      }
+                      edits[field.option] = next.toList()..sort();
+                      onChanged();
+                    }
+                  : null,
+            ),
+        ],
+      ),
+    );
   }
 
   /// The field as a grouped row on iOS, or null for one that keeps its own
@@ -480,6 +499,8 @@ class _FieldTile extends StatelessWidget {
               : null,
         );
       case AddonMultiChoice():
+        return null;
+      case AddonMultiValue():
         return null;
     }
   }

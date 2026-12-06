@@ -128,6 +128,31 @@ class AddonPlanner {
         continue;
       }
 
+      // A space-joined single string (athena-led's `status` and `option`).
+      // Same empty-means-remove rule as a real list: assigning '' would
+      // leave the option present but blank, which the daemon reads as one
+      // empty display mode.
+      if (field is AddonMultiValue) {
+        final a = current.list(field.option);
+        final b = next is List
+            ? [for (final e in next) e.toString()]
+            : <String>[];
+        if (!listEquals(a, b)) {
+          if (b.isEmpty) {
+            lists.add(
+              UciRemove(
+                spec.config,
+                section: current.name,
+                option: field.option,
+              ),
+            );
+          } else {
+            changed[field.option] = b.join(' ');
+          }
+        }
+        continue;
+      }
+
       final value = _normalise(field, next);
       final before = was is String ? was : '';
       if (value == before) continue;

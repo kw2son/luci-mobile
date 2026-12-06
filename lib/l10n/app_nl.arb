@@ -540,5 +540,15 @@
   "targetPlatform": "Doelplatform",
   "kernelVersion": "Kernelversie",
   "systemDetails": "Systeemdetails",
-  "allowedIps": "Toegestane IP's"
+  "allowedIps": "Toegestane IP's",
+  "addonAthenaLed": "Athena LED (JDCloud AX6600)",
+  "addonAthenaLedSubtitle": "Voorste LED-matrix en zijdige sfeer-LEDs",
+  "addonAthenaLedScreen": "LED-scherm aan",
+  "addonAthenaLedBrightness": "Helderheid",
+  "addonAthenaLedSideLeds": "Zijdige sfeer-LEDs",
+  "addonAthenaLedSideLedsHelp": "Inhoud van de zijdige LEDs; alles uitvinken schakelt ze uit",
+  "addonAthenaLedDisplay": "Weergave-inhoud",
+  "addonAthenaLedDisplayHelp": "Wat de matrix toont; vink er meerdere aan om te roteren",
+  "addonAthenaLedCarousel": "Rotatie-interval",
+  "addonAthenaLedCarouselHelp": "Seconden dat elke weergavemodus actief blijft"
 }

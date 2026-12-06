@@ -540,5 +540,15 @@
   "targetPlatform": "Zielplattform",
   "kernelVersion": "Kernel-Version",
   "systemDetails": "Systemdetails",
-  "allowedIps": "Erlaubte IPs"
+  "allowedIps": "Erlaubte IPs",
+  "addonAthenaLed": "Athena-LED (JDCloud AX6600)",
+  "addonAthenaLedSubtitle": "Front-LED-Matrix und seitliche Umgebungs-LEDs",
+  "addonAthenaLedScreen": "LED-Bildschirm ein",
+  "addonAthenaLedBrightness": "Helligkeit",
+  "addonAthenaLedSideLeds": "Seitliche Umgebungs-LEDs",
+  "addonAthenaLedSideLedsHelp": "Anzeige der seitlichen LEDs; nichts anwaehlen schaltet sie aus",
+  "addonAthenaLedDisplay": "Anzeigeinhalt",
+  "addonAthenaLedDisplayHelp": "Was die Matrix zeigt; mehrere anwaehlen fuer Wechsel",
+  "addonAthenaLedCarousel": "Wechselintervall",
+  "addonAthenaLedCarouselHelp": "Sekunden, die jeder Anzeigemodus aktiv bleibt"
 }

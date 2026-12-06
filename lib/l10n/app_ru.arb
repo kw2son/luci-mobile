@@ -540,5 +540,15 @@
   "targetPlatform": "Целевая платформа",
   "kernelVersion": "Версия ядра",
   "systemDetails": "Сведения о системе",
-  "allowedIps": "Разрешённые IP"
+  "allowedIps": "Разрешённые IP",
+  "addonAthenaLed": "Athena LED (JDCloud AX6600)",
+  "addonAthenaLedSubtitle": "Светодиодная матрица и боковые индикаторы",
+  "addonAthenaLedScreen": "Экран включён",
+  "addonAthenaLedBrightness": "Яркость",
+  "addonAthenaLedSideLeds": "Боковые индикаторы",
+  "addonAthenaLedSideLedsHelp": "Что показывают боковые индикаторы; снять все - выключить",
+  "addonAthenaLedDisplay": "Содержимое экрана",
+  "addonAthenaLedDisplayHelp": "Что показывает матрица; отметьте несколько для ротации",
+  "addonAthenaLedCarousel": "Интервал ротации",
+  "addonAthenaLedCarouselHelp": "Секунды показа каждого режима"
 }

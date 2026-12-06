@@ -46,6 +46,10 @@ class CapabilityService {
     // `uci.configs` is denied on a stock box and this list is the only
     // other way the probe learns what is installed.
     'etherwake',
+    // The JDCloud AX6600 LED daemon (athena-led). Same reasoning as
+    // `etherwake`: a stock session cannot list configs, so an unlisted
+    // config would keep the LED control gated off forever.
+    'athena_led',
   ];
 
   /// The objects and functions worth checking one at a time when the router

@@ -540,5 +540,15 @@
   "targetPlatform": "Cieľová platforma",
   "kernelVersion": "Verzia jadra",
   "systemDetails": "Podrobnosti o systéme",
-  "allowedIps": "Povolené IP"
+  "allowedIps": "Povolené IP",
+  "addonAthenaLed": "Athena LED (JDCloud AX6600)",
+  "addonAthenaLedSubtitle": "Predna LED matica a bocne LED osvetlenie",
+  "addonAthenaLedScreen": "LED obrazovka zapnata",
+  "addonAthenaLedBrightness": "Jas",
+  "addonAthenaLedSideLeds": "Bocne LED osvetlenie",
+  "addonAthenaLedSideLedsHelp": "Zobrazenie bocnych LED; odskrtnutie vsetkych ich vypne",
+  "addonAthenaLedDisplay": "Zobrazeny obsah",
+  "addonAthenaLedDisplayHelp": "Co matica zobrazuje; zaskrtnite viac pre rotaciu",
+  "addonAthenaLedCarousel": "Interval rotacie",
+  "addonAthenaLedCarouselHelp": "Sekundy, po ktore je kazdy rezim zobrazeny"
 }

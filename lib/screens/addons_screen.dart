@@ -25,6 +25,7 @@ class AddonsScreen extends ConsumerWidget {
     Addon.upnp: Icons.settings_input_antenna,
     Addon.ddns: Icons.dns_outlined,
     Addon.nlbwmon: Icons.data_usage,
+    Addon.athenaLed: Icons.lightbulb_outline,
   };
 
   @override
