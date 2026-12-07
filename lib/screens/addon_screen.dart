@@ -283,16 +283,17 @@ class _Form extends StatelessWidget {
           // instead of showing three knobs that do nothing. The values are
           // kept in `edits` even while hidden, so ticking a mode reveals
           // the field with whatever the router had.
-          if (_fieldHidden(field, section, edits)) continue,
-          _FieldTile(
-            field: field,
-            section: section,
-            edits: edits,
-            editable: editable,
-            controllerFor: controllerFor,
-            onChanged: onChanged,
-          ),
-          const SizedBox(height: LuciSpacing.sm),
+          if (!_fieldHidden(field, section, edits))
+            _FieldTile(
+              field: field,
+              section: section,
+              edits: edits,
+              editable: editable,
+              controllerFor: controllerFor,
+              onChanged: onChanged,
+            ),
+          if (!_fieldHidden(field, section, edits))
+            const SizedBox(height: LuciSpacing.sm),
         ],
         if (showAthenaExtras) ...[
           const SizedBox(height: LuciSpacing.md),
@@ -604,7 +605,7 @@ class _AthenaLedStatusCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final status = ref.watch(athenaLedStatusProvider);
-    final running = status.valueOrNull;
+    final running = status.value;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: LuciSpacing.md),
