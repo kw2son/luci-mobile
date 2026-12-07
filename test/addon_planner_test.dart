@@ -43,6 +43,9 @@ const _athena = {
     'lightLevel': '5',
     'status': 'time medal',
     'option': 'date timeBlink',
+    'value': 'HELLO',
+    'url': 'https://ifconfig.me',
+    'tempFlag': '4',
     'seconds': '5',
   },
 };
@@ -174,6 +177,45 @@ void main() {
         edited: const {'enable': false},
       );
       expect((ops.single as UciSet).values['enable'], '0');
+    });
+
+    // The web UI's three extra fields (value / url / tempFlag) round-trip
+    // through the same planner as every other option.
+    test('athena text fields read as-is and plan as sets', () {
+      expect(athenaSection().text('value'), 'HELLO');
+      final ops = AddonPlanner.plan(
+        spec: AddonCatalog.athenaLed,
+        current: athenaSection(),
+        edited: const {'url': 'https://ip.sb'},
+      );
+      final op = ops.single as UciSet;
+      expect(op.config, 'athena_led');
+      expect(op.values['url'], 'https://ip.sb');
+    });
+
+    test('athena tempFlag joins multiple sensors with spaces', () {
+      expect(athenaSection().list('tempFlag'), ['4']);
+      final ops = AddonPlanner.plan(
+        spec: AddonCatalog.athenaLed,
+        current: athenaSection(),
+        edited: const {
+          'tempFlag': ['2', '4'],
+        },
+      );
+      expect((ops.single as UciSet).values['tempFlag'], '2 4');
+    });
+
+    test('athena tempFlag edit back to the current value plans nothing', () {
+      expect(
+        AddonPlanner.plan(
+          spec: AddonCatalog.athenaLed,
+          current: athenaSection(),
+          edited: const {
+            'tempFlag': ['4'],
+          },
+        ),
+        isEmpty,
+      );
     });
 
     test('an untouched form plans nothing', () {

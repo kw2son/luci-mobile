@@ -91,9 +91,15 @@ final class AddonMultiValue extends AddonField {
     required super.labelKey,
     super.helpKey,
     required this.values,
+    this.names = const {},
   });
 
   final List<String> values;
+
+  /// Raw value -> localized label key, for values like athena-led's
+  /// `tempFlag` (`0`..`6`) whose numbers mean nothing without a legend.
+  /// Values without an entry fall back to the raw string.
+  final Map<String, String> names;
 }
 
 /// One add-on's editable surface.

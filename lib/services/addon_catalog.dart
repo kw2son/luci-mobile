@@ -156,6 +156,36 @@ class AddonCatalog {
         helpKey: 'addonAthenaLedDisplayHelp',
         values: ['date', 'time', 'timeBlink', 'temp', 'string', 'getByUrl'],
       ),
+      // Web UI parity: the daemon's remaining three knobs. `value` feeds
+      // the `string` display mode, `url` feeds `getByUrl`, `tempFlag`
+      // selects which thermal zones `temp` shows. They are always visible
+      // (matching the LuCI form) and only take effect when their mode is
+      // ticked above — the daemon reads the whole section every restart.
+      AddonText(
+        'value',
+        labelKey: 'addonAthenaLedCustomValue',
+        helpKey: 'addonAthenaLedCustomValueHelp',
+      ),
+      AddonText(
+        'url',
+        labelKey: 'addonAthenaLedApiUrl',
+        helpKey: 'addonAthenaLedApiUrlHelp',
+      ),
+      AddonMultiValue(
+        'tempFlag',
+        labelKey: 'addonAthenaLedTempFlag',
+        helpKey: 'addonAthenaLedTempFlagHelp',
+        values: ['0', '1', '2', '3', '4', '5', '6'],
+        names: {
+          '0': 'addonAthenaLedTempNssTop',
+          '1': 'addonAthenaLedTempNss',
+          '2': 'addonAthenaLedTempPhyA0',
+          '3': 'addonAthenaLedTempPhyA1',
+          '4': 'addonAthenaLedTempCpu',
+          '5': 'addonAthenaLedTempLpass',
+          '6': 'addonAthenaLedTempDdrss',
+        },
+      ),
       AddonNumber(
         'seconds',
         labelKey: 'addonAthenaLedCarousel',
