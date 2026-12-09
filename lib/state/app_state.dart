@@ -1998,11 +1998,14 @@ class AppState extends ChangeNotifier {
         context: context,
       );
       disableStaged = true;
-      await _apiService!.uciCommit(
+      // uci.commit is not granted by LuCI's ACL (measured: access
+      // false). uci.apply is the granted way to commit.
+      await _apiService!.uciApply(
         ip,
         auth,
         https,
-        config: 'wireless',
+        rollback: false,
+        timeoutSeconds: 0,
         context: context?.mounted == true ? context : null,
       );
       await _apiService!.systemExec(
@@ -2024,11 +2027,14 @@ class AppState extends ChangeNotifier {
         values: {'disabled': '0'},
         context: context?.mounted == true ? context : null,
       );
-      await _apiService!.uciCommit(
+      // uci.commit is not granted by LuCI's ACL (measured: access
+      // false). uci.apply is the granted way to commit.
+      await _apiService!.uciApply(
         ip,
         auth,
         https,
-        config: 'wireless',
+        rollback: false,
+        timeoutSeconds: 0,
         context: context?.mounted == true ? context : null,
       );
       await _apiService!.systemExec(
@@ -2058,11 +2064,14 @@ class AppState extends ChangeNotifier {
             values: {'disabled': '0'},
             context: context?.mounted == true ? context : null,
           );
-          await _apiService!.uciCommit(
+          // uci.commit is not granted by LuCI's ACL (measured: access
+          // false). uci.apply is the granted way to commit.
+          await _apiService!.uciApply(
             ip,
             auth,
             https,
-            config: 'wireless',
+            rollback: false,
+            timeoutSeconds: 0,
             context: context?.mounted == true ? context : null,
           );
           await _apiService!.systemExec(
@@ -2164,11 +2173,14 @@ class AppState extends ChangeNotifier {
       );
 
       // 2. Commit the changes
-      await _apiService!.uciCommit(
+      // uci.commit is not granted by LuCI's ACL (measured: access
+      // false). uci.apply is the granted way to commit.
+      await _apiService!.uciApply(
         _authService!.ipAddress!,
         _authService!.sysauth!,
         _authService!.useHttps,
-        config: 'wireless',
+        rollback: false,
+        timeoutSeconds: 0,
         context: context?.mounted == true ? context : null,
       );
 
@@ -2468,7 +2480,11 @@ class AppState extends ChangeNotifier {
 
       var createdNetwork = false;
       var addedToWan = false;
-      var wanZoneIndex = -1;
+      // The WAN zone section and the membership list as they were before the
+      // edit, so the rollback path in the catch block can restore them without
+      // re-reading the config.
+      String? wanZoneSection;
+      var wanZoneNetworks = <String>[];
       var createdStation = false;
       var updatedStation = false;
       var restartAttempted = false;
@@ -2499,11 +2515,14 @@ class AppState extends ChangeNotifier {
           );
           createdNetwork = true;
         }
-        await _apiService!.uciCommit(
+        // uci.commit is not granted by LuCI's ACL (measured: access
+        // false). uci.apply is the granted way to commit.
+        await _apiService!.uciApply(
           ip,
           auth,
           https,
-          config: 'network',
+          rollback: false,
+          timeoutSeconds: 0,
           context: context?.mounted == true ? context : null,
         );
 
@@ -2528,38 +2547,45 @@ class AppState extends ChangeNotifier {
             'Invalid firewall configuration response',
           );
         }
-        var zoneIndex = 0;
-        var foundInWan = false;
+        // The firewall membership has to be rewritten as a whole list: the
+        // `/sbin/uci add_list` shortcut is refused here, because rpcd's ACL
+        // grants `exec` on `/sbin/wifi` and a handful of other absolute
+        // commands but not on `/sbin/uci` (measured: rpcd answers status 6,
+        // "access denied"). `uci.set` does accept a list value, so staging
+        // the read-modify-write result keeps this on granted ground.
         for (final entry in firewallSections.entries) {
           final section = entry.value;
           if (section is! Map || section['.type']?.toString() != 'zone') {
             continue;
           }
           if (section['name']?.toString() == 'wan') {
-            wanZoneIndex = zoneIndex;
-            foundInWan = uciList(section['network']).contains(staNetworkName);
+            wanZoneSection = entry.key;
+            wanZoneNetworks = uciList(section['network']);
             break;
           }
-          zoneIndex++;
         }
-        if (!foundInWan && wanZoneIndex >= 0) {
-          await _apiService!.systemExec(
-            ip,
-            auth,
-            https,
-            command: '/sbin/uci',
-            params: [
-              'add_list',
-              'firewall.@zone[$wanZoneIndex].network=$staNetworkName',
-            ],
-            context: context?.mounted == true ? context : null,
-          );
-          addedToWan = true;
-          await _apiService!.uciCommit(
+        if (wanZoneSection != null &&
+            !wanZoneNetworks.contains(staNetworkName)) {
+          await _apiService!.uciSet(
             ip,
             auth,
             https,
             config: 'firewall',
+            section: wanZoneSection,
+            values: {
+              'network': [...wanZoneNetworks, staNetworkName],
+            },
+            context: context?.mounted == true ? context : null,
+          );
+          addedToWan = true;
+          // uci.commit is not granted by LuCI's ACL (measured: access
+          // false). uci.apply is the granted way to commit.
+          await _apiService!.uciApply(
+            ip,
+            auth,
+            https,
+            rollback: false,
+            timeoutSeconds: 0,
             context: context?.mounted == true ? context : null,
           );
         }
@@ -2626,11 +2652,14 @@ class AppState extends ChangeNotifier {
           );
           createdStation = true;
         }
-        await _apiService!.uciCommit(
+        // uci.commit is not granted by LuCI's ACL (measured: access
+        // false). uci.apply is the granted way to commit.
+        await _apiService!.uciApply(
           ip,
           auth,
           https,
-          config: 'wireless',
+          rollback: false,
+          timeoutSeconds: 0,
           context: context?.mounted == true ? context : null,
         );
 
@@ -2665,11 +2694,14 @@ class AppState extends ChangeNotifier {
               section: sectionName,
               context: context?.mounted == true ? context : null,
             );
-            await _apiService!.uciCommit(
+            // uci.commit is not granted by LuCI's ACL (measured: access
+            // false). uci.apply is the granted way to commit.
+            await _apiService!.uciApply(
               ip,
               auth,
               https,
-              config: 'wireless',
+              rollback: false,
+              timeoutSeconds: 0,
               context: context?.mounted == true ? context : null,
             );
             wirelessRolledBack = true;
@@ -2723,11 +2755,14 @@ class AppState extends ChangeNotifier {
                 );
               }
             }
-            await _apiService!.uciCommit(
+            // uci.commit is not granted by LuCI's ACL (measured: access
+            // false). uci.apply is the granted way to commit.
+            await _apiService!.uciApply(
               ip,
               auth,
               https,
-              config: 'wireless',
+              rollback: false,
+              timeoutSeconds: 0,
               context: context?.mounted == true ? context : null,
             );
             wirelessRolledBack = true;
@@ -2738,24 +2773,27 @@ class AppState extends ChangeNotifier {
             (!createdStation && !updatedStation) || wirelessRolledBack;
         if (canRemoveDependencies) {
           var wanMembershipRolledBack = !addedToWan;
-          if (addedToWan) {
+          if (addedToWan && wanZoneSection != null) {
             await attemptRollback('WAN firewall membership', () async {
-              await _apiService!.systemExec(
-                ip,
-                auth,
-                https,
-                command: '/sbin/uci',
-                params: [
-                  'del_list',
-                  'firewall.@zone[$wanZoneIndex].network=$staNetworkName',
-                ],
-                context: context?.mounted == true ? context : null,
-              );
-              await _apiService!.uciCommit(
+              // Same reason as the forward path: `/sbin/uci del_list` is not
+              // granted, so the membership is rewritten as a whole list.
+              await _apiService!.uciSet(
                 ip,
                 auth,
                 https,
                 config: 'firewall',
+                section: wanZoneSection,
+                values: {'network': wanZoneNetworks},
+                context: context?.mounted == true ? context : null,
+              );
+              // uci.commit is not granted by LuCI's ACL (measured: access
+              // false). uci.apply is the granted way to commit.
+              await _apiService!.uciApply(
+                ip,
+                auth,
+                https,
+                rollback: false,
+                timeoutSeconds: 0,
                 context: context?.mounted == true ? context : null,
               );
               wanMembershipRolledBack = true;
@@ -2774,11 +2812,14 @@ class AppState extends ChangeNotifier {
                   section: staNetworkName,
                   context: context?.mounted == true ? context : null,
                 );
-                await _apiService!.uciCommit(
+                // uci.commit is not granted by LuCI's ACL (measured: access
+                // false). uci.apply is the granted way to commit.
+                await _apiService!.uciApply(
                   ip,
                   auth,
                   https,
-                  config: 'network',
+                  rollback: false,
+                  timeoutSeconds: 0,
                   context: context?.mounted == true ? context : null,
                 );
               },
@@ -2807,11 +2848,14 @@ class AppState extends ChangeNotifier {
               values: {'disabled': '0'},
               context: context?.mounted == true ? context : null,
             );
-            await _apiService!.uciCommit(
+            // uci.commit is not granted by LuCI's ACL (measured: access
+            // false). uci.apply is the granted way to commit.
+            await _apiService!.uciApply(
               ip,
               auth,
               https,
-              config: 'wireless',
+              rollback: false,
+              timeoutSeconds: 0,
               context: context?.mounted == true ? context : null,
             );
             await _apiService!.systemExec(
@@ -2884,11 +2928,14 @@ class AppState extends ChangeNotifier {
       );
       Logger.info('UCI set done');
 
-      await _apiService!.uciCommit(
+      // uci.commit is not granted by LuCI's ACL (measured: access
+      // false). uci.apply is the granted way to commit.
+      await _apiService!.uciApply(
         _authService!.ipAddress!,
         _authService!.sysauth!,
         _authService!.useHttps,
-        config: 'wireless',
+        rollback: false,
+        timeoutSeconds: 0,
         context: context?.mounted == true ? context : null,
       );
       Logger.info('UCI commit done');
@@ -2949,11 +2996,14 @@ class AppState extends ChangeNotifier {
         context: context,
       );
 
-      await _apiService!.uciCommit(
+      // uci.commit is not granted by LuCI's ACL (measured: access
+      // false). uci.apply is the granted way to commit.
+      await _apiService!.uciApply(
         _authService!.ipAddress!,
         _authService!.sysauth!,
         _authService!.useHttps,
-        config: 'wireless',
+        rollback: false,
+        timeoutSeconds: 0,
         context: context?.mounted == true ? context : null,
       );
     } catch (e, stack) {
@@ -3001,11 +3051,14 @@ class AppState extends ChangeNotifier {
         context: context,
       );
 
-      await _apiService!.uciCommit(
+      // uci.commit is not granted by LuCI's ACL (measured: access
+      // false). uci.apply is the granted way to commit.
+      await _apiService!.uciApply(
         _authService!.ipAddress!,
         _authService!.sysauth!,
         _authService!.useHttps,
-        config: 'wireless',
+        rollback: false,
+        timeoutSeconds: 0,
         context: context?.mounted == true ? context : null,
       );
     } catch (e, stack) {

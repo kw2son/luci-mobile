@@ -217,15 +217,20 @@ class SystemLedService {
       // happen as broken.
     }
 
-    // Applying only writes the file. `/etc/init.d/led` registers no reload
-    // trigger, so without this restart the hardware keeps its old state and
-    // the change looks like it was ignored.
-    await api.systemExec(
+    // Applying only writes the file. Re-run the init script so the kernel
+    // state matches: measured on the AX6600, `uci.apply` alone did NOT light
+    // the LED.
+    //
+    // `file.exec` is the natural way to run a command, and rpcd's ACL even
+    // reports access for it, but the call is refused with status 6 on this
+    // build — rpcd-mod-file ships with `read`/`list` only. `rc.init` is the
+    // granted way to run an init script action.
+    await api.rcInit(
       session.ipAddress,
       session.sysauth,
       session.useHttps,
-      command: '/etc/init.d/led',
-      params: const ['restart'],
+      name: 'led',
+      action: 'restart',
       context: context,
     );
 
