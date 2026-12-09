@@ -2773,16 +2773,19 @@ class AppState extends ChangeNotifier {
             (!createdStation && !updatedStation) || wirelessRolledBack;
         if (canRemoveDependencies) {
           var wanMembershipRolledBack = !addedToWan;
-          if (addedToWan && wanZoneSection != null) {
+          final rollbackZoneSection = wanZoneSection;
+          if (addedToWan && rollbackZoneSection != null) {
             await attemptRollback('WAN firewall membership', () async {
               // Same reason as the forward path: `/sbin/uci del_list` is not
               // granted, so the membership is rewritten as a whole list.
+              // A local non-nullable copy is needed because Dart does not
+              // promote a mutable outer variable captured by this closure.
               await _apiService!.uciSet(
                 ip,
                 auth,
                 https,
                 config: 'firewall',
-                section: wanZoneSection,
+                section: rollbackZoneSection,
                 values: {'network': wanZoneNetworks},
                 context: context?.mounted == true ? context : null,
               );
