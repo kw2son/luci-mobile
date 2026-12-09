@@ -984,7 +984,12 @@ class _LedRow extends StatelessWidget {
                       ? null
                       : (on) => onChanged(
                           LedSetting(
-                            trigger: _current.trigger,
+                            // A GPIO LED with `default-on` ignores UCI
+                            // brightness: the init script writes max_brightness
+                            // unconditionally, so brightness 0 alone would not
+                            // turn it off. Clearing the trigger is the only
+                            // way to actually switch it off.
+                            trigger: on ? _current.trigger : 'none',
                             brightness: on ? led.maxBrightness : 0,
                           ),
                         ),
