@@ -76,7 +76,7 @@ class SystemLedService {
     BuildContext? context,
   }) async {
     final section = sectionFor(led.sysfs);
-    final values = <String, dynamic>{
+    final values = <String, Object>{
       'name': led.sysfs,
       'sysfs': led.sysfs,
       'trigger': setting.trigger,
