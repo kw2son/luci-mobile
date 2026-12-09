@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "Aan",
   "ledTriggerHeartbeat": "Hartslag",
   "ledTriggerTimer": "Knipperen",
-  "ledBrightness": "Helderheid"
+  "ledBrightness": "Helderheid",
+  "ledSystemEmpty": "Deze router heeft geen LED's in /sys/class/leds",
+  "ledSystemOnOffOnly": "Dit zijn eenvoudige GPIO-LED's van de kernel-driver leds-gpio: max_brightness is 1, dus alleen aan of uit.",
+  "ledEnabled": "Aan"
 }

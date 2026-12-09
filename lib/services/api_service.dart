@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:dio/dio.dart';
 import 'package:luci_mobile/services/interfaces/api_service_interface.dart';
+import 'package:luci_mobile/models/router_led.dart';
 import 'package:luci_mobile/models/service_status.dart';
 import 'package:luci_mobile/models/station_info.dart';
 
@@ -1725,6 +1726,51 @@ class RealApiService implements IApiService {
         if (entry.value is Map && (entry.value as Map)['tzstring'] != null)
           entry.key.toString(): (entry.value as Map)['tzstring'].toString(),
     };
+  }
+
+  @override
+  Future<Map<String, RouterLedInfo>> luciLeds(
+    String ipAddress,
+    String sysauth,
+    bool useHttps, {
+    BuildContext? context,
+  }) async {
+    final result = _requireRpcSuccess(
+      await callWithContext(
+        ipAddress,
+        sysauth,
+        useHttps,
+        object: 'luci',
+        method: 'getLEDs',
+        context: context,
+      ),
+      'luci.getLEDs',
+    );
+    final data = result.length > 1 ? result[1] : null;
+    if (data is! Map) return const <String, RouterLedInfo>{};
+    final leds = <String, RouterLedInfo>{};
+    for (final entry in data.entries) {
+      final raw = entry.value;
+      if (raw is! Map) continue;
+      final name = raw['name']?.toString() ?? entry.key.toString();
+      final triggers = raw['triggers'];
+      leds[name] = RouterLedInfo(
+        sysfs: name,
+        triggers: triggers is List
+            ? [for (final t in triggers) t.toString()]
+            : const ['none'],
+        activeTrigger: raw['active_trigger']?.toString(),
+        brightness: _asInt(raw['brightness']) ?? 0,
+        maxBrightness: _asInt(raw['max_brightness']) ?? 1,
+      );
+    }
+    return leds;
+  }
+
+  static int? _asInt(dynamic v) {
+    if (v is int) return v;
+    if (v is num) return v.toInt();
+    return int.tryParse(v?.toString() ?? '');
   }
 
   @override

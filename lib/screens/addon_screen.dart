@@ -7,6 +7,7 @@ import 'package:luci_mobile/design/luci_design_system.dart';
 import 'package:luci_mobile/l10n/addon_strings.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/models/addon_spec.dart';
+import 'package:luci_mobile/models/router_led.dart';
 import 'package:luci_mobile/models/uci_change.dart';
 import 'package:luci_mobile/models/service_status.dart';
 import 'package:luci_mobile/services/addon_catalog.dart';
@@ -36,13 +37,17 @@ final athenaLedStatusProvider = FutureProvider<bool?>((ref) async {
   return map['athena-led']?.running;
 }, retry: (_, _) => null);
 
-/// The router's GPIO status LEDs (red / green / blue), read from the
-/// `system` config on top of the device-tree baseline.
+/// The router's status LEDs, exactly as the kernel exposes them.
+///
+/// The names come from `luci.getLEDs` rather than a device-tree guess: Linux
+/// builds them as `<color>:<function>`, so the DTS node `red` appears as
+/// `red:status`. Addressing the node name writes a `config led` section for a
+/// device that does not exist, and the LED init script skips it in silence.
 final systemLedsProvider =
-    FutureProvider.family<List<RouterLed>, String>((ref, _) async {
+    FutureProvider.family<Map<String, RouterLedInfo>, String>((ref, _) async {
       final session = ref.watch(sessionProvider);
       final api = ref.watch(apiServiceProvider);
-      if (session == null || api == null) return const [];
+      if (session == null || api == null) return const {};
       return SystemLedService().read(api, session);
     }, retry: (_, _) => null);
 
@@ -658,12 +663,18 @@ class _AthenaLedStatusCard extends ConsumerWidget {
   }
 }
 
-/// The router's red / green / blue status LEDs: trigger + brightness per
-/// LED, persisted through the `system` config exactly like LuCI's own LED
-/// settings page.
+/// One LED row: the trigger, an on/off switch (or a slider, for an LED that
+/// actually reports more than one brightness level), and — only once the user
+/// has changed something — the Apply button for this row.
+///
+/// The status rows are deliberately independent of the form's bottom Save
+/// button. They write a different config (`system`, not the add-on's) and are
+/// applied immediately, because a dark LED is instant feedback while a
+/// "saved" button that changes nothing reads as a bug.
 class _SystemLedsCard extends ConsumerStatefulWidget {
   const _SystemLedsCard({required this.onChanged});
 
+  /// Notified after a write so the parent form can re-read the daemon state.
   final VoidCallback onChanged;
 
   @override
@@ -672,22 +683,30 @@ class _SystemLedsCard extends ConsumerStatefulWidget {
 
 class _SystemLedsCardState extends ConsumerState<_SystemLedsCard> {
   final _leds = SystemLedService();
-  final _saving = <String>{};
 
-  Future<void> _save(RouterLed led, {String? trigger, int? brightness}) async {
+  /// Per-LED pending edits, keyed by sysfs name. Absent means "as the router
+  /// has it".
+  final _edits = <String, LedSetting>{};
+  final _saving = <String>{};
+  final _errors = <String, String>{};
+
+  Future<void> _apply(RouterLedInfo led, LedSetting setting) async {
     final session = ref.read(sessionProvider);
     final api = ref.read(apiServiceProvider);
     if (session == null || api == null) return;
-    setState(() => _saving.add(led.sysfs));
+    setState(() {
+      _saving.add(led.sysfs);
+      _errors.remove(led.sysfs);
+    });
     try {
-      await _leds.apply(
-        api,
-        session,
-        led: led.copyWith(trigger: trigger, brightness: brightness),
-        context: context,
-      );
+      await _leds.apply(api, session, led: led, setting: setting);
+      if (!mounted) return;
+      setState(() => _edits.remove(led.sysfs));
       ref.invalidate(systemLedsProvider);
       widget.onChanged();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _errors[led.sysfs] = apiErrorText(context, e));
     } finally {
       if (mounted) setState(() => _saving.remove(led.sysfs));
     }
@@ -737,140 +756,267 @@ class _SystemLedsCardState extends ConsumerState<_SystemLedsCard> {
                 style: LuciTextStyles.cardSubtitle(context),
               ),
             ),
-            data: (leds) => Column(
-              children: [
-                for (final led in leds)
-                  _LedRow(
-                    led: led,
-                    busy: _saving.contains(led.sysfs),
-                    onSave: (trigger, brightness) =>
-                        _save(led, trigger: trigger, brightness: brightness),
+            data: (leds) {
+              final rows = leds.values.toList()
+                ..sort((a, b) => _colorOrder(a).compareTo(_colorOrder(b)));
+              if (rows.isEmpty) {
+                return Padding(
+                  padding: const EdgeInsets.all(LuciSpacing.md),
+                  child: Text(
+                    l10n.ledSystemEmpty,
+                    style: LuciTextStyles.cardSubtitle(context),
                   ),
-              ],
-            ),
+                );
+              }
+              return Column(
+                children: [
+                  // A GPIO status LED has max_brightness == 1, so a 0..255
+                  // slider would be a knob that cannot do anything. The card
+                  // says so once, instead of pretending per row.
+                  if (rows.every((l) => !l.dimmable))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        LuciSpacing.md,
+                        LuciSpacing.sm,
+                        LuciSpacing.md,
+                        0,
+                      ),
+                      child: Text(
+                        l10n.ledSystemOnOffOnly,
+                        style: LuciTextStyles.cardSubtitle(context),
+                      ),
+                    ),
+                  for (final led in rows)
+                    _LedRow(
+                      led: led,
+                      setting: _edits[led.sysfs],
+                      busy: _saving.contains(led.sysfs),
+                      error: _errors[led.sysfs],
+                      onChanged: (s) =>
+                          setState(() => _edits[led.sysfs] = s),
+                      onApply: (s) => _apply(led, s),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),
     );
   }
+
+  /// Red, green, blue, then anything else, so the card reads like the case.
+  static int _colorOrder(RouterLedInfo led) => switch (led.color) {
+    'red' => 0,
+    'green' => 1,
+    'blue' => 2,
+    _ => 3,
+  };
 }
 
-class _LedRow extends StatefulWidget {
+class _LedRow extends StatelessWidget {
   const _LedRow({
     required this.led,
+    required this.setting,
     required this.busy,
-    required this.onSave,
+    required this.onChanged,
+    required this.onApply,
+    this.error,
   });
 
-  final RouterLed led;
+  final RouterLedInfo led;
+
+  /// The pending edit, or null when the row still shows the router's state.
+  final LedSetting? setting;
   final bool busy;
-  final void Function(String trigger, int brightness) onSave;
+  final String? error;
+  final ValueChanged<LedSetting> onChanged;
+  final ValueChanged<LedSetting> onApply;
 
-  @override
-  State<_LedRow> createState() => _LedRowState();
-}
+  /// What the row currently shows: the pending edit if there is one.
+  LedSetting get _current =>
+      setting ??
+      LedSetting(
+        trigger: led.activeTrigger ?? 'none',
+        brightness: led.brightness,
+      );
 
-class _LedRowState extends State<_LedRow> {
-  late String _trigger = widget.led.trigger;
-  late int _brightness = widget.led.brightness.clamp(0, 255);
-
-  @override
-  void didUpdateWidget(_LedRow old) {
-    super.didUpdateWidget(old);
-    // A refresh replaced the LED values; drop back to the router's truth
-    // unless the user has already moved a control away from it.
-    if (old.led != widget.led) {
-      _trigger = widget.led.trigger;
-      _brightness = widget.led.brightness.clamp(0, 255);
-    }
-  }
-
-  bool get _dirty =>
-      _trigger != widget.led.trigger || _brightness != widget.led.brightness;
+  bool get _dirty => setting != null;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final color = switch (widget.led.sysfs) {
+    final colour = switch (led.color) {
       'red' => Colors.red,
       'green' => Colors.green,
       'blue' => Colors.blue,
+      'white' => Colors.white,
+      'yellow' || 'amber' => Colors.amber,
       _ => Theme.of(context).colorScheme.primary,
     };
-    return ListTile(
-      dense: true,
-      leading: Icon(
-        Icons.circle,
-        color: _trigger == 'none' && _brightness == 0
-            ? color.withValues(alpha: 0.25)
-            : color,
+    final lit = _current.trigger != 'none' && _current.brightness > 0;
+
+    // Only offer the four triggers this LED actually reports; a trigger the
+    // kernel does not carry is rejected by the init script with a warning to
+    // syslog and nothing else.
+    final choices = {
+      for (final entry in ledTriggerChoices.entries)
+        if (led.triggers.contains(entry.key)) entry.key: entry.value,
+    };
+    // Keep the router's own trigger selectable even when it is not one of
+    // ours, so opening the row never silently rewrites it.
+    final active = _current.trigger;
+    if (!choices.containsKey(active)) {
+      choices[active] = active;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        LuciSpacing.md,
+        LuciSpacing.sm,
+        LuciSpacing.sm,
+        0,
       ),
-      title: Text(l10n.string(widget.led.labelKey)),
-      subtitle: Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DropdownButton<String>(
-            value: ledTriggerChoices.containsKey(_trigger) ? _trigger : null,
-            isDense: true,
-            underline: const SizedBox.shrink(),
-            hint: Text(_trigger, style: LuciTextStyles.cardSubtitle(context)),
-            items: [
-              for (final entry in ledTriggerChoices.entries)
-                DropdownMenuItem(
-                  value: entry.key,
-                  child: Text(l10n.string(entry.value)),
+          Row(
+            children: [
+              Icon(
+                Icons.circle,
+                size: 14,
+                color: lit ? colour : colour.withValues(alpha: 0.22),
+              ),
+              const SizedBox(width: LuciSpacing.sm),
+              Expanded(
+                child: Text(
+                  _label(l10n, led),
+                  style: LuciTextStyles.cardTitle(context),
+                ),
+              ),
+              if (busy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (_dirty)
+                TextButton(
+                  onPressed: () => onApply(_current),
+                  child: Text(l10n.save),
                 ),
             ],
-            onChanged: widget.busy
-                ? null
-                : (v) {
-                    if (v == null) return;
-                    setState(() => _trigger = v);
-                  },
           ),
           Row(
             children: [
-              Text(
-                l10n.ledBrightness,
-                style: LuciTextStyles.cardSubtitle(context),
-              ),
               Expanded(
-                child: Slider(
-                  value: _brightness.toDouble(),
-                  min: 0,
-                  max: 255,
-                  divisions: 51,
-                  onChanged: widget.busy
+                child: DropdownButton<String>(
+                  value: active,
+                  isExpanded: true,
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (final entry in choices.entries)
+                      DropdownMenuItem(
+                        value: entry.key,
+                        child: Text(l10n.string(entry.value)),
+                      ),
+                  ],
+                  onChanged: busy
                       ? null
-                      : (v) => setState(() => _brightness = v.round()),
+                      : (v) {
+                          if (v == null) return;
+                          onChanged(
+                            LedSetting(
+                              trigger: v,
+                              // A trigger that drives the LED itself needs a
+                              // non-zero brightness to be visible at all.
+                              brightness: v == 'none'
+                                  ? _current.brightness
+                                  : (led.maxBrightness),
+                            ),
+                          );
+                        },
                 ),
               ),
-              SizedBox(
-                width: 34,
-                child: Text(
-                  '$_brightness',
-                  style: LuciTextStyles.cardSubtitle(context),
-                ),
-              ),
+              const SizedBox(width: LuciSpacing.sm),
             ],
           ),
+          if (led.dimmable)
+            Row(
+              children: [
+                Text(
+                  l10n.ledBrightness,
+                  style: LuciTextStyles.cardSubtitle(context),
+                ),
+                Expanded(
+                  child: Slider(
+                    value: _current.brightness
+                        .clamp(0, led.maxBrightness)
+                        .toDouble(),
+                    min: 0,
+                    max: led.maxBrightness.toDouble(),
+                    divisions: led.maxBrightness,
+                    onChanged: busy
+                        ? null
+                        : (v) => onChanged(
+                            LedSetting(
+                              trigger: _current.trigger,
+                              brightness: v.round(),
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Text(
+                  l10n.ledEnabled,
+                  style: LuciTextStyles.cardSubtitle(context),
+                ),
+                const Spacer(),
+                AdaptiveSwitch(
+                  value: _current.brightness > 0,
+                  onChanged: busy
+                      ? null
+                      : (on) => onChanged(
+                          LedSetting(
+                            trigger: _current.trigger,
+                            brightness: on ? led.maxBrightness : 0,
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: 4),
+              child: Text(
+                error!,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                  fontSize: 12,
+                ),
+              ),
+            ),
         ],
       ),
-      trailing: _dirty
-          ? IconButton(
-              icon: widget.busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.check),
-              tooltip: l10n.save,
-              onPressed: widget.busy
-                  ? null
-                  : () => widget.onSave(_trigger, _brightness),
-            )
-          : null,
     );
+  }
+
+  /// A human name from the colour channel, falling back to the sysfs name for
+  /// LEDs this build has no translation for.
+  static String _label(AppLocalizations l10n, RouterLedInfo led) {
+    final key = switch (led.color) {
+      'red' => 'ledStatusRed',
+      'green' => 'ledStatusGreen',
+      'blue' => 'ledStatusBlue',
+      _ => null,
+    };
+    if (key == null) return led.sysfs;
+    final name = l10n.string(key);
+    return name == key ? led.sysfs : name;
   }
 }

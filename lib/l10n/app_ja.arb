@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "オン",
   "ledTriggerHeartbeat": "ハートビート点滅",
   "ledTriggerTimer": "タイマー点滅",
-  "ledBrightness": "明るさ"
+  "ledBrightness": "明るさ",
+  "ledSystemEmpty": "このルーターは /sys/class/leds に LED を公開していません",
+  "ledSystemOnOffOnly": "カーネルの leds-gpio ドライバが駆動する単純な GPIO LED です。max_brightness は 1 なので、点灯か消灯のみです。",
+  "ledEnabled": "点灯"
 }

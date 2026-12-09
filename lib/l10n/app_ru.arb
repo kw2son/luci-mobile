@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "Вкл",
   "ledTriggerHeartbeat": "Пульсация",
   "ledTriggerTimer": "Мигание",
-  "ledBrightness": "Яркость"
+  "ledBrightness": "Яркость",
+  "ledSystemEmpty": "Этот роутер не предоставляет светодиоды в /sys/class/leds",
+  "ledSystemOnOffOnly": "Это простые GPIO-светодиоды драйвера leds-gpio: max_brightness равен 1, то есть только вкл/выкл.",
+  "ledEnabled": "Вкл"
 }

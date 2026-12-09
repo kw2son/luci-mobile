@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "Encendido",
   "ledTriggerHeartbeat": "Latido",
   "ledTriggerTimer": "Parpadeo",
-  "ledBrightness": "Brillo"
+  "ledBrightness": "Brillo",
+  "ledSystemEmpty": "Este router no expone ningún LED en /sys/class/leds",
+  "ledSystemOnOffOnly": "Son LED GPIO simples del controlador leds-gpio del kernel: max_brightness es 1, así que solo encendido o apagado.",
+  "ledEnabled": "Encendido"
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:luci_mobile/models/router_led.dart';
 import 'package:luci_mobile/models/service_status.dart';
 import 'package:luci_mobile/models/station_info.dart';
 
@@ -312,6 +313,23 @@ abstract class IApiService {
 
   /// The timezone table (`luci.getTimezones`), name -> POSIX TZ string.
   Future<Map<String, String>> luciTimezones(
+    String ipAddress,
+    String sysauth,
+    bool useHttps, {
+    BuildContext? context,
+  });
+
+  /// Every LED the kernel exposes (`luci.getLEDs`), keyed by sysfs name.
+  ///
+  /// The names cannot be guessed from the device tree: Linux builds them as
+  /// `<color>:<function>` from the `color` / `function` properties, so a node
+  /// called `red` in the DTS shows up as `red:status` here. Guessing `red`
+  /// makes `/etc/config/system` addresses a device that does not exist, and
+  /// the LED init script silently skips it.
+  ///
+  /// Each entry carries `triggers` (what this LED actually supports) and
+  /// `max_brightness` — `1` for a plain GPIO LED, which is on/off only.
+  Future<Map<String, RouterLedInfo>> luciLeds(
     String ipAddress,
     String sysauth,
     bool useHttps, {

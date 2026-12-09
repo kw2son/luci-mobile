@@ -940,5 +940,8 @@
   "ledTriggerDefaultOn": "On",
   "ledTriggerHeartbeat": "Heartbeat",
   "ledTriggerTimer": "Blink",
-  "ledBrightness": "Brightness"
+  "ledBrightness": "Brightness",
+  "ledSystemEmpty": "This router exposes no LEDs at /sys/class/leds",
+  "ledSystemOnOffOnly": "These are plain GPIO LEDs driven by the kernel's leds-gpio driver: every one reports max_brightness = 1, so brightness is on or off and nothing in between. That is a hardware limit, not a missing feature.",
+  "ledEnabled": "On"
 }

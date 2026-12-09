@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "Zapnute",
   "ledTriggerHeartbeat": "Pulz",
   "ledTriggerTimer": "Blikanie",
-  "ledBrightness": "Jas"
+  "ledBrightness": "Jas",
+  "ledSystemEmpty": "Tento router neposkytuje žiadne LED v /sys/class/leds",
+  "ledSystemOnOffOnly": "Sú to obyčajné GPIO LED ovládača leds-gpio: max_brightness je 1, teda len zapnuté/vypnuté.",
+  "ledEnabled": "Zapnuté"
 }

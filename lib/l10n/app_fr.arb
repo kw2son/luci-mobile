@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "Allumee",
   "ledTriggerHeartbeat": "Pulsation",
   "ledTriggerTimer": "Clignotement",
-  "ledBrightness": "Luminosite"
+  "ledBrightness": "Luminosite",
+  "ledSystemEmpty": "Ce routeur n'expose aucune LED dans /sys/class/leds",
+  "ledSystemOnOffOnly": "Ce sont de simples LED GPIO du pilote leds-gpio du noyau : max_brightness vaut 1, donc allumé ou éteint seulement.",
+  "ledEnabled": "Allumé"
 }

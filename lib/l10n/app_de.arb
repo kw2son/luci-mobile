@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "An",
   "ledTriggerHeartbeat": "Herzschlag",
   "ledTriggerTimer": "Blinken",
-  "ledBrightness": "Helligkeit"
+  "ledBrightness": "Helligkeit",
+  "ledSystemEmpty": "Dieser Router stellt keine LEDs unter /sys/class/leds bereit",
+  "ledSystemOnOffOnly": "Dies sind einfache GPIO-LEDs des Kernel-Treibers leds-gpio: max_brightness ist 1, also nur an oder aus.",
+  "ledEnabled": "An"
 }

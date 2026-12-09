@@ -4,9 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:luci_mobile/l10n/addon_strings.dart';
 import 'package:luci_mobile/l10n/app_localizations.dart';
 import 'package:luci_mobile/models/addon_spec.dart';
+import 'package:luci_mobile/models/router_led.dart';
 import 'package:luci_mobile/models/uci_change.dart';
 import 'package:luci_mobile/services/addon_catalog.dart';
 import 'package:luci_mobile/services/addon_planner.dart';
+import 'package:luci_mobile/services/system_led_service.dart';
 
 /// The shape `uci.get` returns, as measured on OpenWrt 24.10.
 const _sqm = {
@@ -346,6 +348,42 @@ void main() {
       for (final key in keys) {
         expect(l10n.string(key), isNot(key), reason: key);
       }
+    });
+  });
+
+  // The LED editor wrote `config led` sections for `red` / `green` / `blue`,
+  // but the kernel registers them as `red:status` etc. - the LED init script
+  // skips an unknown sysfs in silence, so the setting looked saved and did
+  // nothing. These pin the rules that made it work.
+  group('status LED persistence', () {
+    test('the section name is a legal UCI identifier', () {
+      // UCI section names take no colons, and the sysfs name always has one.
+      expect(SystemLedService.sectionFor('red:status'), 'led_red_status');
+      expect(SystemLedService.sectionFor('green:status'), 'led_green_status');
+      expect(
+        SystemLedService.sectionFor('blue:status'),
+        isNot(contains(':')),
+      );
+    });
+
+    test('a plain GPIO LED reports itself as on/off only', () {
+      const led = RouterLedInfo(sysfs: 'red:status', maxBrightness: 1);
+      expect(led.dimmable, isFalse);
+      expect(led.color, 'red');
+      const off = RouterLedInfo(sysfs: 'red:status', brightness: 0);
+      const on = RouterLedInfo(sysfs: 'red:status', brightness: 1);
+      expect(off.isOn, isFalse);
+      expect(on.isOn, isTrue);
+    });
+
+    test('a driver that reports more than one level can be dimmed', () {
+      const led = RouterLedInfo(sysfs: 'rgb:status', maxBrightness: 255);
+      expect(led.dimmable, isTrue);
+    });
+
+    test('the colour channel comes off the sysfs name', () {
+      expect(const RouterLedInfo(sysfs: 'blue:status').color, 'blue');
+      expect(const RouterLedInfo(sysfs: 'red').color, 'red');
     });
   });
 }

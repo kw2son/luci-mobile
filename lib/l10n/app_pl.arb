@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "Wlaczony",
   "ledTriggerHeartbeat": "Puls",
   "ledTriggerTimer": "Miganie",
-  "ledBrightness": "Jasnosc"
+  "ledBrightness": "Jasnosc",
+  "ledSystemEmpty": "Ten router nie udostępnia żadnych diod LED w /sys/class/leds",
+  "ledSystemOnOffOnly": "To proste diody GPIO sterownika leds-gpio: max_brightness wynosi 1, więc tylko włączona lub wyłączona.",
+  "ledEnabled": "Włączona"
 }

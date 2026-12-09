@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "켜기",
   "ledTriggerHeartbeat": "심박 점멸",
   "ledTriggerTimer": "타이머 점멸",
-  "ledBrightness": "밝기"
+  "ledBrightness": "밝기",
+  "ledSystemEmpty": "이 라우터는 /sys/class/leds에 LED를 노출하지 않습니다",
+  "ledSystemOnOffOnly": "커널 leds-gpio 드라이버가 구동하는 단순 GPIO LED입니다. max_brightness가 1이라 켜짐/꺼짐만 가능합니다.",
+  "ledEnabled": "켜짐"
 }

@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "Acceso",
   "ledTriggerHeartbeat": "Battito",
   "ledTriggerTimer": "Lampeggio",
-  "ledBrightness": "Luminosita"
+  "ledBrightness": "Luminosita",
+  "ledSystemEmpty": "Questo router non espone LED in /sys/class/leds",
+  "ledSystemOnOffOnly": "Sono semplici LED GPIO del driver leds-gpio del kernel: max_brightness è 1, quindi solo acceso o spento.",
+  "ledEnabled": "Acceso"
 }

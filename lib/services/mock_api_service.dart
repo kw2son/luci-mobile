@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:luci_mobile/services/interfaces/api_service_interface.dart';
 import 'package:luci_mobile/config/app_config.dart';
+import 'package:luci_mobile/models/router_led.dart';
 import 'package:luci_mobile/models/service_status.dart';
 import 'package:luci_mobile/models/station_info.dart';
 
@@ -1692,6 +1693,39 @@ class MockApiService implements IApiService {
       'Europe/London': 'GMT0BST,M3.5.0/1,M10.5.0',
       'America/New_York': 'EST5EDT,M3.2.0,M11.1.0',
       'Asia/Tokyo': 'JST-9',
+    };
+  }
+
+  @override
+  Future<Map<String, RouterLedInfo>> luciLeds(
+    String ipAddress,
+    String sysauth,
+    bool useHttps, {
+    BuildContext? context,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 150));
+    return const {
+      'red:status': RouterLedInfo(
+        sysfs: 'red:status',
+        triggers: ['none', 'default-on', 'heartbeat', 'timer'],
+        activeTrigger: 'none',
+        brightness: 0,
+        maxBrightness: 1,
+      ),
+      'green:status': RouterLedInfo(
+        sysfs: 'green:status',
+        triggers: ['none', 'default-on', 'heartbeat', 'timer'],
+        activeTrigger: 'none',
+        brightness: 0,
+        maxBrightness: 1,
+      ),
+      'blue:status': RouterLedInfo(
+        sysfs: 'blue:status',
+        triggers: ['none', 'default-on', 'heartbeat', 'timer'],
+        activeTrigger: 'none',
+        brightness: 0,
+        maxBrightness: 1,
+      ),
     };
   }
 

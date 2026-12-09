@@ -576,5 +576,8 @@
   "ledTriggerDefaultOn": "常亮",
   "ledTriggerHeartbeat": "心跳闪烁",
   "ledTriggerTimer": "定时闪烁",
-  "ledBrightness": "亮度"
+  "ledBrightness": "亮度",
+  "ledSystemEmpty": "路由器没有暴露任何 LED（/sys/class/leds 为空）",
+  "ledSystemOnOffOnly": "这些是内核 leds-gpio 驱动的普通 GPIO 灯：三盏灯的 max_brightness 都是 1，只有亮/灭两档，没有中间亮度。这是硬件限制，不是功能缺失。",
+  "ledEnabled": "点亮"
 }
