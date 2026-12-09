@@ -15,6 +15,25 @@ const ledTriggerChoices = <String, String>{
   'timer': 'ledTriggerTimer',
 };
 
+/// Colour words Linux uses for a LED's `color` property. A LED named
+/// `<colour>:<function>` is a lamp on the case; anything else (`mmc0::mmc0`,
+/// `wan`, `usb1`) is an activity indicator bound to a device.
+const ledColorNames = <String>{
+  'red',
+  'green',
+  'blue',
+  'white',
+  'yellow',
+  'amber',
+  'orange',
+  'purple',
+  'violet',
+  'pink',
+  'cyan',
+  'ir',
+  'uv',
+};
+
 /// A trigger the user picked for one LED, plus the brightness to go with it.
 @immutable
 class LedSetting {
@@ -58,11 +77,43 @@ class SystemLedService {
   static String sectionFor(String sysfs) =>
       'led_${sysfs.replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_')}';
 
-  /// Every LED the router exposes, keyed by sysfs name.
+  /// The status LEDs worth showing in this card.
+  ///
+  /// `luci.getLEDs` returns every LED the kernel exposes, and this router also
+  /// carries `mmc0::mmc0` — the eMMC activity light on the board, not on the
+  /// case. Offering it beside red/green/blue reads like a fourth status lamp
+  /// and lets the user switch off the disk activity indicator by accident.
+  ///
+  /// The test is the name's shape, not the trigger list: Linux names a LED on
+  /// the case `<colour>:<function>` (`red:status`), and an activity indicator
+  /// after its device (`mmc0::mmc0`). Waiting for a device-specific trigger
+  /// would be more thorough but risks hiding a real status LED — the kernel
+  /// offers `netdev` on plenty of case LEDs too.
+  static bool isStatusLed(String sysfs) =>
+      ledColorNames.contains(sysfs.split(':').first.toLowerCase()) &&
+      sysfs.contains(':');
+
+  static bool _isStatusLed(RouterLedInfo led) => isStatusLed(led.sysfs);
+
+  /// Every LED the router exposes, keyed by sysfs name. Status LEDs only — see
+  /// [_isStatusLed].
   Future<Map<String, RouterLedInfo>> read(
     IApiService api,
     RouterSession session,
-  ) => api.luciLeds(session.ipAddress, session.sysauth, session.useHttps);
+  ) async {
+    final all = await api.luciLeds(
+      session.ipAddress,
+      session.sysauth,
+      session.useHttps,
+    );
+    // A router that names its status LEDs nothing like `<colour>:<function>`
+    // would come back empty; showing everything beats showing nothing.
+    final status = {
+      for (final entry in all.entries)
+        if (_isStatusLed(entry.value)) entry.key: entry.value,
+    };
+    return status.isEmpty ? all : status;
+  }
 
   /// Persists one LED's trigger and brightness, then restarts the LED service
   /// so the change reaches the hardware.
@@ -135,15 +186,38 @@ class SystemLedService {
       );
     }
 
-    await api.uciCommit(
+    // `uci.commit` is not in LuCI's ACL — the granted write methods are
+    // add/apply/confirm/delete/order/rename/set, and a commit call is refused
+    // with "not allowed". `uci.apply` is the granted equivalent: it commits
+    // the staged `system` config. Rollback is off because a status LED cannot
+    // cost the user their connection, so there is nothing to auto-revert.
+    await api.uciApply(
       session.ipAddress,
       session.sysauth,
       session.useHttps,
-      config: 'system',
+      rollback: false,
+      timeoutSeconds: 0,
       context: context,
     );
 
-    // Commit only writes the file. `/etc/init.d/led` registers no reload
+    // `uci.apply` stages a rollback timer unless it is told not to; confirming
+    // costs one call and makes the change permanent either way, so the LED
+    // cannot quietly revert a minute later.
+    try {
+      await api.uciConfirm(
+        session.ipAddress,
+        session.sysauth,
+        session.useHttps,
+        context: context,
+      );
+    } on Object {
+      // A router whose ACL also denies `uci.confirm` (or one that already
+      // treated the apply as final) leaves the config written either way.
+      // Failing the whole operation here would report a change that did
+      // happen as broken.
+    }
+
+    // Applying only writes the file. `/etc/init.d/led` registers no reload
     // trigger, so without this restart the hardware keeps its old state and
     // the change looks like it was ignored.
     await api.systemExec(

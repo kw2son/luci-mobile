@@ -385,5 +385,17 @@ void main() {
       expect(const RouterLedInfo(sysfs: 'blue:status').color, 'blue');
       expect(const RouterLedInfo(sysfs: 'red').color, 'red');
     });
+
+    // Measured on the AX6600: /sys/class/leds also holds mmc0::mmc0, the eMMC
+    // activity light. Listing it under "status LEDs" reads like a fourth lamp
+    // and invites switching off disk activity by accident.
+    test('the on-board activity LED is not a status LED', () {
+      expect(SystemLedService.isStatusLed('red:status'), isTrue);
+      expect(SystemLedService.isStatusLed('green:status'), isTrue);
+      expect(SystemLedService.isStatusLed('blue:status'), isTrue);
+      expect(SystemLedService.isStatusLed('mmc0::mmc0'), isFalse);
+      expect(SystemLedService.isStatusLed('wan'), isFalse);
+      expect(SystemLedService.isStatusLed('usb1'), isFalse);
+    });
   });
 }

@@ -1726,6 +1726,14 @@ class MockApiService implements IApiService {
         brightness: 0,
         maxBrightness: 1,
       ),
+      // Present on the real AX6600; the card must filter it out.
+      'mmc0::mmc0': RouterLedInfo(
+        sysfs: 'mmc0::mmc0',
+        triggers: ['none', 'mmc0'],
+        activeTrigger: 'mmc0',
+        brightness: 1,
+        maxBrightness: 1,
+      ),
     };
   }
 
